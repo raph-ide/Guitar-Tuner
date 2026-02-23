@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guitar Tuner</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --glass: rgba(255, 255, 255, 0.78);
+      --card: rgba(255, 255, 255, 0.84);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --line: rgba(0, 0, 0, 0.08);
+      --blue: #0071e3;
+      --blue-soft: rgba(0, 113, 227, 0.14);
+      --low: #ff9f0a;
+      --high: #ff453a;
+      --good: #30d158;
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 26px;
+      color: var(--text);
+      font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 600px at -10% -10%, #ffffff 20%, transparent 65%),
+        radial-gradient(900px 500px at 120% 0%, #ddecff 10%, transparent 60%),
+        radial-gradient(800px 400px at 10% 110%, #ece9ff 10%, transparent 60%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(1080px, 100%);
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 34px;
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 26px 28px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.16));
+    }
+
+    @media (max-width: 760px) {
+      .top {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(1.55rem, 2.4vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .sub {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: .94rem;
+      letter-spacing: -0.01em;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: .92rem;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    select {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: inset 0 0 0 1px var(--line);
+      min-width: 170px;
+    }
+
+    button {
+      background: linear-gradient(180deg, #2f9bff 0%, #0077ed 100%);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 10px 20px rgba(0, 113, 227, 0.32), inset 0 1px 0 rgba(255,255,255,.35);
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
+    }
+
+    .string-box-grid {
+      width: min(520px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .string-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      min-height: 132px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 1px 1px rgba(0,0,0,.03), 0 8px 16px rgba(0,0,0,.04);
+    }
+
+    .string-box::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #ececf0, #8a8a91, #ececf0);
+      border-radius: 999px;
+      opacity: .95;
+    }
+
+    .string-box.active {
+      border-color: rgba(0,113,227,.55);
+      box-shadow: 0 0 0 4px var(--blue-soft), 0 10px 18px rgba(0,113,227,.12);
+    }
+
+    .box-top,
+    .box-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .box-top { font-size: .92rem; }
+    .box-bottom { color: var(--muted); font-size: .82rem; }
+
+    .status { display: grid; gap: 12px; }
+
+    .readout {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.04);
+    }
+
+    .line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+
+    .note {
+      margin: 0;
+      font-family: "SF Pro Display", "SF Pro Text", -apple-system, sans-serif;
+      font-size: clamp(2.2rem, 5vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: .95;
+    }
+
+    .freq {
+      color: var(--muted);
+      font-size: .92rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .meta { color: var(--muted); margin-top: 8px; font-weight: 600; letter-spacing: -0.01em; }
+    .advice { margin-top: 8px; font-weight: 700; letter-spacing: -0.01em; }
+    .low { color: var(--low); }
+    .high { color: var(--high); }
+    .good { color: var(--good); }
+
+    .strings-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 8px;
+    }
+
+    .chip {
+      background: rgba(255,255,255,.94);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-size: .9rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .chip.active {
+      border-color: rgba(0,113,227,.55);
+      box-shadow: 0 0 0 4px var(--blue-soft);
+      font-weight: 600;
+    }
+
+    .foot {
+      margin: 2px 2px 0;
+      color: var(--muted);
+      font-size: .8rem;
+      letter-spacing: -0.01em;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <h1>Guitar Tuner</h1>
+        <p class="sub">Select a tuning and pluck one open string.</p>
+      </div>
+      <div class="controls">
+        <select id="tuning"></select>
+        <button id="micButton">Start</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <article class="panel">
+        <div class="string-box-grid" id="stringBoxes"></div>
+      </article>
+
+      <aside class="panel status">
+        <div class="readout">
+          <div class="line">
+            <h2 class="note" id="detectedNote">--</h2>
+            <span class="freq" id="frequency">0.00 Hz</span>
+          </div>
+          <div class="meta" id="meta">Waiting for signal…</div>
+          <div class="advice" id="advice">Tap Start to use your microphone.</div>
+        </div>
+
+        <div class="strings-list" id="stringChips"></div>
+        <p class="foot">Tighten = raise pitch. Loosen = lower pitch.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const presets = {
+      "Standard": ["E2", "A2", "D3", "G3", "B3", "E4"],
+      "Drop D": ["D2", "A2", "D3", "G3", "B3", "E4"],
+      "Half Step Down": ["D#2", "G#2", "C#3", "F#3", "A#3", "D#4"],
+      "D Standard": ["D2", "G2", "C3", "F3", "A3", "D4"],
+      "Open G": ["D2", "G2", "D3", "G3", "B3", "D4"],
+      "Open D": ["D2", "A2", "D3", "F#3", "A3", "D4"],
+      "Open C": ["C2", "G2", "C3", "G3", "C4", "E4"]
+    };
+
+    const pegSide = ["R", "R", "R", "L", "L", "L"];
+    const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+    const tuning = document.getElementById("tuning");
+    const micButton = document.getElementById("micButton");
+    const detectedNote = document.getElementById("detectedNote");
+    const frequency = document.getElementById("frequency");
+    const meta = document.getElementById("meta");
+    const advice = document.getElementById("advice");
+    const stringBoxes = document.getElementById("stringBoxes");
+    const stringChips = document.getElementById("stringChips");
+
+    let audioContext;
+    let analyser;
+
+    function noteToHz(note) {
+      const m = note.match(/^([A-G]#?)(\d)$/);
+      if (!m) return null;
+      const [, n, o] = m;
+      const midi = noteNames.indexOf(n) + (Number(o) + 1) * 12;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    const hzToMidi = (hz) => Math.round(12 * Math.log2(hz / 440) + 69);
+    const midiToNote = (midi) => `${noteNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
+    const centsOff = (hz, target) => Math.floor(1200 * Math.log2(hz / target));
+
+    function buildUI() {
+      tuning.innerHTML = Object.keys(presets).map(name => `<option value="${name}">${name}</option>`).join("");
+      renderTuning();
+    }
+
+    function renderTuning() {
+      const selected = presets[tuning.value];
+      stringBoxes.innerHTML = "";
+      stringChips.innerHTML = "";
+
+      selected.forEach((note, i) => {
+        const box = document.createElement("div");
+        box.className = "string-box";
+        box.dataset.index = i;
+        box.innerHTML = `
+          <div class="box-top"><span>String ${6 - i}</span><span>${note}</span></div>
+          <div class="box-bottom"><span>Peg</span><span>${pegSide[i]}</span></div>
+        `;
+        stringBoxes.appendChild(box);
+
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.dataset.index = i;
+        chip.innerHTML = `<span>${note}</span><span>${pegSide[i]}</span>`;
+        stringChips.appendChild(chip);
+      });
+    }
+
+    function markActive(index) {
+      document.querySelectorAll(".string-box, .chip").forEach(el => el.classList.remove("active"));
+      document.querySelector(`.string-box[data-index='${index}']`)?.classList.add("active");
+      document.querySelector(`.chip[data-index='${index}']`)?.classList.add("active");
+    }
+
+    function closestString(hz) {
+      const selected = presets[tuning.value];
+      let best = 0;
+      let diff = Infinity;
+      selected.forEach((note, i) => {
+        const d = Math.abs(Math.log2(hz / noteToHz(note)));
+        if (d < diff) { diff = d; best = i; }
+      });
+      return best;
+    }
+
+    function autoCorrelate(buffer, sampleRate) {
+      const size = buffer.length;
+      let rms = 0;
+      for (let i = 0; i < size; i++) rms += buffer[i] * buffer[i];
+      rms = Math.sqrt(rms / size);
+      if (rms < 0.01) return -1;
+
+      let r1 = 0, r2 = size - 1;
+      const threshold = 0.2;
+      for (let i = 0; i < size / 2; i++) if (Math.abs(buffer[i]) < threshold) { r1 = i; break; }
+      for (let i = 1; i < size / 2; i++) if (Math.abs(buffer[size - i]) < threshold) { r2 = size - i; break; }
+
+      const cut = buffer.slice(r1, r2);
+      const c = new Array(cut.length).fill(0);
+      for (let i = 0; i < cut.length; i++) {
+        for (let j = 0; j < cut.length - i; j++) c[i] += cut[j] * cut[j + i];
+      }
+
+      let d = 0;
+      while (c[d] > c[d + 1]) d++;
+
+      let max = -1, pos = -1;
+      for (let i = d; i < cut.length; i++) {
+        if (c[i] > max) { max = c[i]; pos = i; }
+      }
+
+      let t0 = pos;
+      const x1 = c[t0 - 1], x2 = c[t0], x3 = c[t0 + 1];
+      const a = (x1 + x3 - 2 * x2) / 2;
+      const b = (x3 - x1) / 2;
+      if (a) t0 -= b / (2 * a);
+      return sampleRate / t0;
+    }
+
+    function frame() {
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const hz = autoCorrelate(buf, audioContext.sampleRate);
+
+      if (hz === -1 || !Number.isFinite(hz)) {
+        detectedNote.textContent = "--";
+        frequency.textContent = "0.00 Hz";
+        meta.textContent = "Listening…";
+        advice.textContent = "Pluck one open string clearly.";
+        advice.className = "advice";
+        requestAnimationFrame(frame);
+        return;
+      }
+
+      const index = closestString(hz);
+      const targetNote = presets[tuning.value][index];
+      const targetHz = noteToHz(targetNote);
+      const cents = centsOff(hz, targetHz);
+      const side = pegSide[index] === "L" ? "left" : "right";
+
+      detectedNote.textContent = midiToNote(hzToMidi(hz));
+      frequency.textContent = `${hz.toFixed(2)} Hz`;
+      markActive(index);
+
+      let cls = "good";
+      let state = "In tune";
+      let turn = `String ${6 - index}: ${targetNote} · ${side} peg`;
+
+      if (cents < -5) {
+        cls = "low";
+        state = `${Math.abs(cents)} cents low`;
+        turn = `Low → tighten ${side} peg`;
+      } else if (cents > 5) {
+        cls = "high";
+        state = `${Math.abs(cents)} cents sharp`;
+        turn = `Sharp → loosen ${side} peg`;
+      }
+
+      meta.textContent = `${targetNote} target · ${state}`;
+      meta.className = `meta ${cls}`;
+      advice.textContent = turn;
+      advice.className = `advice ${cls}`;
+
+      requestAnimationFrame(frame);
+    }
+
+    async function start() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 2048;
+        audioContext.createMediaStreamSource(stream).connect(analyser);
+        micButton.disabled = true;
+        micButton.textContent = "Listening";
+        frame();
+      } catch (_) {
+        advice.textContent = "Microphone access unavailable.";
+        advice.className = "advice high";
+      }
+    }
+
+    tuning.addEventListener("change", () => {
+      renderTuning();
+      detectedNote.textContent = "--";
+      frequency.textContent = "0.00 Hz";
+      meta.textContent = "Waiting for signal…";
+      meta.className = "meta";
+      advice.textContent = "Pluck one open string.";
+      advice.className = "advice";
+    });
+
+    micButton.addEventListener("click", start);
+
+    buildUI();
+    tuning.value = "Standard";
+    renderTuning();
+  </script>
+</body>
+</html>
